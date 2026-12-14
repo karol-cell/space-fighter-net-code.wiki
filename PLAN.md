@@ -1,6 +1,6 @@
 ================================================================================
 
-SPACEFIGHTER_NETCODE — PLAN ROZWOJU PROJEKTU (ROADMAP)
+SPACEFIGHTER_NETCODE — PLAN ROZWOJU PROJEKTU (ROADMAP v2.5 -> v3.0)
 
 ================================================================================
 
@@ -24,13 +24,13 @@ ARCHITEKTONICZNE ZASADY PROJEKTU (OBOWIĄZUJĄCE CAŁY ZESPÓŁ)
 
 2. Wzorzec Doll-Controller: `BaseShip` odpowiada wyłącznie za fizykę 6DOF,
 
-   systemy broni i stan statku; `PCRig` obsługuje lokalne wejście gracza
+   systemy broni i stan statku; `PCRig` (gracz) oraz `AIRig` (boty) czytają
 
-   (`owner_peer_id == multiplayer.get_unique_id()`).
+   sensory/wejście i przekazują znormalizowane wektory sterowania.
 
-3. Autorytet serwera: Host (peer ID 1) przelicza fizykę, trafienia, obrażenia,
+3. Autorytet serwera: Host (peer ID 1) przelicza fizykę, AI botów, wieżyczki,
 
-   cooldowny i replikuje stan do klientów.
+   trafienia, cooldowny i replikuje stan do klientów.
 
 4. Wydajność D3D12 / Jolt: Współdzielimy siatki i materiały dla VFX, unikamy
 
@@ -42,19 +42,17 @@ ARCHITEKTONICZNE ZASADY PROJEKTU (OBOWIĄZUJĄCE CAŁY ZESPÓŁ)
 
 ================================================================================
 
-FAZA 1: POPRAWKI TECHNICZNE, UI GRAFIKI I BALANS BRONI
+FAZA 1: POPRAWKI TECHNICZNE, BALANS BRONI I WARSTWA WIZUALNA (VFX)
 
 ================================================================================
 
 
 
-[Krok 1.1] Odblokowanie FPS, ustawienia graficzne (APPLY) oraz balans uzbrojenia
+[1.1] Odblokowanie >240 FPS oraz ustawienia graficzne z przyciskiem APPLY
 
-Pliki: Core/SettingsManager.gd, UI/MainMenu.gd, Entities/Ship/BaseShip.gd,
+Pliki: Core/SettingsManager.gd, UI/MainMenu.gd
 
-       Entities/Weapons/HomingMissile.gd
-
-- Odblokowanie >240 FPS: Wyłączenie wymuszonego V-Sync
+- Odblokowanie klatek: Wyłączenie wymuszonego V-Sync
 
   (`DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)`) przy
 
@@ -66,33 +64,31 @@ Pliki: Core/SettingsManager.gd, UI/MainMenu.gd, Entities/Ship/BaseShip.gd,
 
   okna i zatwierdzanie zmian dedykowanym przyciskiem `APPLY`.
 
-- Balans uzbrojenia:
-
-  * Lasery (`BaseShip.gd`): +30% zasięgu (600 m -> 780 m) oraz +30% prędkości
-
-    (500 m/s -> 650 m/s).
-
-  * Rakiety samonaprowadzające (`HomingMissile.gd`): +50% prędkości
-
-    (95 m/s -> 142.5 m/s) wraz z korektą prędkości skrętu (`TURN_RATE`),
-
-    aby rakieta nie przestrzeliwała celu.
 
 
+[1.2] Wzmocnienie uzbrojenia (Lasery +30%, Rakiety +50%)
 
-================================================================================
+Pliki: Entities/Ship/BaseShip.gd, Entities/Weapons/HomingMissile.gd
 
-FAZA 2: OPRAWA GRAFICZNA, SMUGI 10-15 S ORAZ PODWÓJNY HUD (FPP / TPP)
+- Lasery (`BaseShip.gd`): +30% zasięgu (600 m -> 780 m) oraz +30% prędkości
 
-================================================================================
+  (500 m/s -> 650 m/s).
+
+- Rakiety (`HomingMissile.gd`): +50% prędkości (95 m/s -> 142.5 m/s) wraz
+
+  z korektą prędkości skrętu (`TURN_RATE`), aby rakieta nie przestrzeliwała
+
+  celu przy większej prędkości.
 
 
 
-[Krok 2.1] Długie, rozpraszające się smugi (10-15 s) oraz efekt pędu FPP
+[1.3] Długie smugi (10-15 s) i ulepszenia graficzne
 
 Pliki: Entities/Ship/BaseShip.tscn, Entities/Weapons/FlareDecoy.gd,
 
-       Entities/Controllers/PCRig.gd
+       Entities/Controllers/PCRig.gd, Assets/Shaders/space_sky.gdshader,
+
+       Scenes/TestArena.tscn
 
 - Smuga silnika (`BaseShip.tscn`): Wydłużenie czasu życia cząsteczek do ~12 s,
 
@@ -106,25 +102,25 @@ Pliki: Entities/Ship/BaseShip.tscn, Entities/Weapons/FlareDecoy.gd,
 
   flarą w przestrzeni kosmicznej.
 
-- Pęd FPP (`PCRig.gd`): Przebudowa `SpaceDust` na dynamiczne smugi prędkości
+- Pęd z pierwszej osoby (`PCRig.gd`): Przebudowa `SpaceDust` na dynamiczne
 
-  reagujące na wektor ruchu i dopalacz + dopracowanie dynamicznego FOV.
+  smugi prędkości reagujące na wektor lotu i dopalacz + dopracowanie FOV.
 
+- Niebo i PBR (`space_sky.gdshader`, `TestArena.tscn`): Wielowarstwowe
 
-
-[Krok 2.2] Ulepszenie nieba, mgławic i oświetlenia PBR
-
-Pliki: Assets/Shaders/space_sky.gdshader, Scenes/TestArena.tscn,
-
-       Scenes/TestArena.gd
-
-- Wielowarstwowe mgławice kosmiczne, większy kontrast i zróżnicowanie gwiazd
-
-  oraz dopracowanie oświetlenia krawędziowego statków i obiektów PBR.
+  mgławice kosmiczne, wyraźniejsze gwiazdy oraz podbicie kontrastu PBR.
 
 
 
-[Krok 2.3] Dwa dedykowane warianty HUD dla widoku z kokpitu (FPP) i z 3. osoby (TPP)
+================================================================================
+
+FAZA 2: DWA RÓŻNE HUD-Y, SFERYCZNY RADAR 3D + RWR ORAZ SYSTEM SPOTTING
+
+================================================================================
+
+
+
+[2.1] Dwa dedykowane warianty HUD pod 2 kamery (Kokpit FPP vs. 3. Osoba TPP)
 
 Pliki: UI/FlightHUD.gd, UI/FlightHUD.tscn, Entities/Ship/BaseShip.gd
 
@@ -134,51 +130,37 @@ Pliki: UI/FlightHUD.gd, UI/FlightHUD.tscn, Entities/Ship/BaseShip.gd
 
     Prograde Marker) pokazujący rzeczywisty ruch w bezwładności 6DOF,
 
-    drabinka przechyłu/pochylenia (pitch/roll ladder), centralny celownik,
+    drabinka przechyłu/pochylenia, centralny celownik, wskaźnik energii
 
-    wskaźniki energii dopalacza, tarczy, kadłuba oraz slot pod sferyczny
+    dopalacza oraz slot pod sferyczny radar 3D i umiejętność statku.
 
-    radar 3D i umiejętność statku.
+  * Tryb 3. Osoby (TPP — dynamiczny HUD akcji): Czystszy widok wokół sylwetki
 
-  * Tryb 3. Osoby (TPP — dynamiczny HUD akcji): Czysty widok wokół statku,
+    statku, łuki/paski tarczy, kadłuba i dopalacza wokół centrum ekranu oraz
 
-    paski tarczy/kadłuba i dopalacza zintegrowane wokół sylwetki lub narożników,
-
-    wyraźne znaczniki celów w przestrzeni i kompaktowy wskaźnik zagrożeń.
+    czytelne ramki celów w przestrzeni.
 
 
 
-================================================================================
+[2.2] Sferyczny Radar 3D (włączany/wyłączany) + System RWR w jednej kuli 3D
 
-FAZA 3: SFERYCZNY RADAR 3D + RWR, OZNACZANIE CELÓW I UMIEJĘTNOŚCI
+Pliki: UI/RadarSphere3D.tscn, UI/RadarSphere3D.gd, UI/RWRDisplay.tscn,
 
-================================================================================
+       UI/RWRDisplay.gd, Core/SettingsManager.gd, Entities/Ship/BaseShip.gd
 
+- Wspólna taktyczna kula 3D łącząca dwie warstwy informacji w 360 stopniach:
 
+  * Warstwa Radaru 3D (przełączana klawiszem `ship_toggle_radar`):
 
-[Krok 3.1] Sferyczny Radar 3D (aktywny/pasywny) + System RWR w jednej kuli 3D
+    - Radar WŁĄCZONY (Aktywny): Wykrywa wrogów, sojuszników, bramki i rakiety
 
-Pliki: Entities/Ship/BaseShip.gd, UI/FlightHUD.gd, UI/TacticalSphere3D.gd,
+      w pełnym promieniu sfery (punkty 3D z liniami wysokości względem
 
-       Core/SettingsManager.gd
-
-- Wspólna taktyczna kula 3D (holograficzna sfera w kokpicie / narożniku HUD)
-
-  łącząca dwie warstwy informacji przestrzennej w 360 stopniach:
-
-  * Warstwa Radaru 3D (włączana i wyłączana klawiszem `ship_toggle_radar`):
-
-    - Radar WŁĄCZONY (Aktywny): Wykrywa i wyświetla wszystkie obiekty w pełnym
-
-      promieniu sfery (sojusznicy, wrogowie, cele misji, przeszkody) jako
-
-      punkty 3D z liniami wysokości względem płaszczyzny statku — ale zdradza
-
-      własną pozycję na radarach przeciwników z większego dystansu.
+      płaszczyzny statku), ale zdradza pozycję statku na radarach wroga.
 
     - Radar WYŁĄCZONY (Tryb Cichy / Stealth): Wygasza aktywną emisję i ukrywa
 
-      własny statek na radarach wroga poza bliskim zasięgiem wizualnym,
+      własny statek na radarach przeciwników poza bliskim zasięgiem,
 
       pozostawiając lokalnie wyłącznie pasywny nasłuch RWR.
 
@@ -186,27 +168,35 @@ Pliki: Entities/Ship/BaseShip.gd, UI/FlightHUD.gd, UI/TacticalSphere3D.gd,
 
     - Pokazuje wektory kierunkowe 3D emitentów namierzania (`LOCK`) oraz
 
-      lecących w stronę statku rakiet (`MISSILE`) z pulsującym wektorem
+      nadlatujących rakiet (`MISSILE`) z pulsującym wektorem zbliżania
 
-      zbliżania i sygnałem dźwiękowym ostrzegającym o kierunku zagrożenia.
+      i ostrzeżeniem dźwiękowym.
 
 
 
-[Krok 3.2] Oznaczanie zlockowanego celu na 10 sekund (Target Spotting)
+[2.3] Oznaczanie zlockowanego celu na 10 sekund (Target Spotting)
 
 Pliki: Entities/Ship/BaseShip.gd, Network/NetworkManager.gd, UI/FlightHUD.gd
 
-- Po pełnym zlockowaniu przeciwnika w trybie rakiety cel otrzymuje status
+- Po pełnym zlockowaniu przeciwnika w trybie rakiety otrzymuje on status
 
-  `spotted_timer = 10.0` (synchronizowany przez serwer).
+  `spotted_timer = 10.0` (autorytatywnie synchronizowany przez serwer).
 
 - Przez 10 sekund cel pozostaje oznaczony na HUD-zie i w kuli radaru 3D,
 
-  nawet po opuszczeniu ramki namierzania lub schowaniu się za przeszkodą.
+  nawet po opuszczeniu ramki locka lub schowaniu się za księżycem.
 
 
 
-[Krok 3.3] Aktywne umiejętności (Abilities) dla 3 klas statków
+================================================================================
+
+FAZA 3: UMIEJĘTNOŚCI STATKÓW, EKWIPUNEK VTOL VR, WIEŻYCZKI I PODSTAWOWE AI
+
+================================================================================
+
+
+
+[3.1] Aktywne umiejętności (Abilities) dla 3 klas statków
 
 Pliki: Core/SettingsManager.gd, Entities/Controllers/PCRig.gd,
 
@@ -228,107 +218,109 @@ Pliki: Core/SettingsManager.gd, Entities/Controllers/PCRig.gd,
 
   * Statek 3 (Bastion) — Aegis Overshield: Aktywacja tymczasowej dodatkowej
 
-    tarczy ochronnej z efektem wzmocnienia pola siłowego.
+    tarczy ochronnej pochłaniającej obrażenia ponad bazowy limit osłon.
 
 
 
-================================================================================
-
-FAZA 4: KONFIGURACJA UZBROJENIA I SYSTEMÓW (STYL VTOL VR) Z BALANSEM MASY
-
-================================================================================
-
-
-
-[Krok 4.1] Wybór uzbrojenia i modułów podsystemów (w stylu VTOL VR)
+[3.2] Ekwipunek w stylu VTOL VR i balans masy statku
 
 Pliki: Core/ShipArchetype.gd, Core/SettingsManager.gd, UI/MainMenu.gd,
 
        UI/MatchLobbyOverlay.gd, Entities/Ship/BaseShip.gd, Network/NetworkManager.gd
 
-- System węzłów podwieszeń (Hardpoints) i modułów kadłuba wybieranych przed
+- System podwieszeń rakietowych i modułów ulepszeń wybieranych przed lotem:
 
-  startem (w menu wyboru statku i w lobby przed meczem/respawnem):
+  * Warianty rakiet zależne od klasy statku (różny udźwig dla Interceptor,
 
-  * Warianty dział podstawowych (różna szybkostrzelność, prędkość pocisku,
+    Striker i Bastion: lekkie przechwytujące, standardowe, ciężkie).
 
-    obrażenia przeciwko tarczom vs kadłubowi).
+  * Moduły ulepszeń podsystemów: dodatkowe kondensatory dopalacza (+pojemność
 
-  * Warianty rakiet zależne od klasy statku (różne limity udźwigu dla
+    / regeneracja boosta) oraz wzmacniacze generatora tarcz (+pojemność /
 
-    Interceptor / Striker / Bastion):
+    szybszy start regeneracji osłon).
 
-    - Lekkie rakiety przechwytujące (szybkie, zwrotne, mniejsze obrażenia).
+- Balans fizyczny oparty na masie (VTOL VR):
 
-    - Standardowe rakiety wielozadaniowe (zbalansowane).
+  * Każdy zamontowany zestaw rakiet oraz moduł tarczy/boosta dodaje masę,
 
-    - Ciężkie rakiety przeciwpancerne (duże obrażenia i spowolnienie, wolniejsze).
+    co obniża prędkość maksymalną i przyspieszenie statku (widoczne na żywo
 
-  * Moduły ulepszeń podsystemów:
-
-    - Dodatkowe kondensatory dopalacza (+pojemność / szybsza regeneracja boosta).
-
-    - Wzmacniacze generatora tarcz (+maksymalna pojemność / szybszy start
-
-      regeneracji osłon).
-
-- Balans fizyczny oparty na masie i mocy (VTOL VR):
-
-  * Każde podwieszenie rakietowe oraz moduł tarczy/boosta dodaje masę i pobór
-
-    energii, co bezpośrednio wpływa na prędkość maksymalną, przyspieszenie
-
-    i zwrotność statku (wyświetlane na żywo na paskach statystyk przed lotem).
-
-  * Odpalenie rakiet w trakcie walki zmniejsza aktualną masę statku i stopniowo
-
-    przywraca mu pełną zwinność.
+    na paskach statystyk w lobby). Odpalenie rakiet w locie zmniejsza masę.
 
 
 
-================================================================================
+[3.3] Podstawowe AI — oponenci bojowi i uczestnicy wyścigu
 
-FAZA 5: AUTONOMICZNE WIEŻYCZKI OBRONNE (LASEROWE I RAKIETOWE)
+Pliki: Entities/Controllers/AIRig.gd, Network/NetworkManager.gd,
 
-================================================================================
+       Scenes/TestArena.gd, UI/MatchLobbyOverlay.gd
+
+- Serwerowy kontroler `AIRig.gd` zgodny ze wzorcem Doll-Controller:
+
+  * Nawigacja 6DOF do kolejnych punktów trasy / bramek + omijanie księżyców
+
+    i przeszkód wachlarzem 5-7 promieni `RayCast3D`.
+
+  * Tryb wyścigu: przelot przez przypisane checkpointy i powrót do spawna.
+
+  * Tryb walki: celowanie z wyprzedzeniem na podstawie `laser_speed`, ogień
+
+    z działek, lockowanie i odpalanie rakiet oraz zrzut flar w reakcji na RWR.
+
+- Obsługa botów w sieci i UI:
+
+  * Rezerwacja ujemnych ID (`-1`, `-2`, `-3`...) w `NetworkManager` (boty
+
+    widoczne w lobby, tabeli K/D i klasyfikacji wyścigu bez kolizji z graczami).
+
+  * Przyciski `+ ADD BOT` / `- REMOVE BOT` dla hosta w `MatchLobbyOverlay`.
 
 
 
-[Krok 5.1] Uniwersalne wieżyczki obronne AI (Turrets)
+[3.4] Automatyczne wieżyczki obronne (laserowe i rakietowe)
 
-Pliki: Entities/Weapons/DefenseTurret.gd, Entities/Weapons/DefenseTurret.tscn,
+Pliki: Entities/Weapons/AutoTurret.tscn, Entities/Weapons/AutoTurret.gd,
 
        Network/NetworkManager.gd
 
-- Autorytatywne po stronie serwera obiekty obronne (wielokrotnego użytku na
+- Autorytatywne obiekty obronne do ochrony spawna i kluczowych stref na mapach:
 
-  mapach Deathmatch, Time Trial oraz do ochrony bazy/Mothershipa w Dominacji):
+  * Wieżyczka laserowa (CIWS): szybki obrót, predykcja ruchu celu, ogień
 
-  * Wieżyczka laserowa (CIWS / Point Defense): Szybki obrót wieżyczki,
+    zaporowy średniego zasięgu.
 
-    predykcja ruchu celu, ogień zaporowy średniego zasięgu.
+  * Wieżyczka rakietowa (SAM): pełne namierzanie z emisją sygnału do RWR
 
-  * Wieżyczka rakietowa (SAM / Space Launcher): Wykrywa cele w zasięgu,
-
-    generuje prawdziwy sygnał namierzania w RWR gracza (2-3 s locka) i odpala
-
-    rakiety samonaprowadzające, które można zmylić flarami lub ukryć się
-
-    wyłączając aktywny radar.
-
-  * Możliwość zniszczenia wieżyczek lub ich czasowego wyłączenia na arenie.
+    gracza (2-3 s locka) i odpalanie rakiet samonaprowadzających.
 
 
 
 ================================================================================
 
-FAZA 6: ROZBUDOWA DEATHMATCH, TIME TRIAL I NOWE TRYBY GRY
+FAZA 4: ROZBUDOWA DEATHMATCH, TIME TRIAL I NOWE TRYBY GRY
 
 ================================================================================
 
 
 
-[Etap 6.1] Pełnoprawny tryb DEATHMATCH
+[4.1] Tryb TIME TRIAL + strefa startowa w Test Environment
+
+Pliki: Scenes/TestArena.gd, UI/FlightHUD.gd, UI/MainMenu.gd,
+
+       Core/SettingsManager.gd
+
+- Samodzielny tryb jazdy na czas z pomiarem okrążenia/przelotu i zapisem
+
+  najlepszych rekordów trasy w `user://`.
+
+- W `TEST_ENVIRONMENT`: dedykowana bramka startowa w przestrzeni, wlecenie
+
+  w którą natychmiast uruchamia próbę czasową na torze testowym.
+
+
+
+[4.2] Pełnoprawny tryb DEATHMATCH
 
 Pliki: Scenes/TestArena.gd, Network/NetworkManager.gd, UI/FlightHUD.gd
 
@@ -336,53 +328,31 @@ Pliki: Scenes/TestArena.gd, Network/NetworkManager.gd, UI/FlightHUD.gd
 
   (`NEW MATCH` / `MAIN MENU`), kill-feed na HUD-zie, krótka ochrona po
 
-  odrodzeniu, wieżyczki obronne strefy spawnu oraz bramki regeneracji.
+  odrodzeniu, wieżyczki obronne strefy spawna oraz bramki regeneracji.
 
 
 
-[Etap 6.2] Tryb TIME TRIAL (samodzielny + strefa startowa w Test Area)
+[4.3] Nowe trasy wyścigowe i Time Trial (Pierścień Jowisza + Powierzchnia)
 
-Pliki: Scenes/TestArena.gd, Core/ArenaGenerator.gd, Entities/Course/FPVGate.gd,
+Pliki: Core/ArenaGenerator.gd, Scenes/TestArena.gd
 
-       UI/FlightHUD.gd
+- Wyścig w pierścieniu gazowego olbrzyma (Jowisz): gigantyczna planeta z pasami
 
-- Dedykowany tryb Time Trial z pomiarem czasu okrążenia/przelotu, punktami
+  atmosfery w tle oraz gęsty pierścień asteroid i bramek wzdłuż krzywizny.
 
-  kontrolnymi i zapisem najlepszych wyników lokalnych/sesji.
+- Time Trial powierzchniowy: techniczny przelot tuż nad powierzchnią dużej
 
-- W `TEST_ENVIRONMENT`: dedykowana bramka startowa w przestrzeni, wlecenie
-
-  w którą natychmiast uruchamia próbę czasową na torze testowym bez opuszczania
-
-  mapy.
+  planety lub wzdłuż korytarzy i nadbudówek gigantycznego statku.
 
 
 
-[Etap 6.3] Wyścigi i Time Trial na powierzchni mega-obiektów (Planeta / Gigantyczny Statek)
-
-Pliki: Core/PlanetaryCourseGenerator.gd, Scenes/PlanetaryArena.tscn,
-
-       Scenes/TestArena.gd
-
-- Dwie widowiskowe scenerie niskiego przelotu (trench-run / kaniony):
-
-  * Przelot nad powierzchnią dużej planety (lub w pierścieniu gazowego olbrzyma
-
-    typu Jowisz) z bramkami umieszczonymi nisko nad terenem i wśród asteroid.
-
-  * Przelot wzdłuż nadbudówek i korytarzy gigantycznego krążownika / stacji
-
-    kosmicznej z aktywnymi wieżyczkami obronnymi na trasie.
-
-
-
-[Etap 6.4] Tryb drużynowy DOMINATION + MOTHERSHIP
+[4.4] Tryb drużynowy DOMINATION + MOTHERSHIP
 
 Pliki: Network/NetworkManager.gd, Scenes/TestArena.gd, UI/FlightHUD.gd,
 
        UI/MatchLobbyOverlay.gd
 
-- Podział graczy na dwie drużyny w lobby przed meczem.
+- Podział graczy i botów na dwie drużyny w lobby przed meczem.
 
 - Dwa wielkie statki-matki (`Mothership`) jako bazy drużyn chronione przez
 
@@ -390,8 +360,168 @@ Pliki: Network/NetworkManager.gd, Scenes/TestArena.gd, UI/FlightHUD.gd,
 
 - Strefy / boje do przejmowania w przestrzeni kosmicznej oraz punktacja
 
-  drużynowa (kontrola sektorów + niszczenie systemów i osłon wrogiego
+  drużynowa (kontrola sektorów + niszczenie systemów wrogiego Mothershipa).
 
-  Mothershipa).
+
+
+================================================================================
+
+WORKFLOW DLA ZESPOŁU 3-OSOBOWEGO, BRANCHE I KOLEJNOŚĆ MERGOWANIA
+
+================================================================================
+
+
+
+--------------------------------------------------------------------------------
+
+1. PODZIAŁ RÓL I WYŁĄCZNOŚĆ PLIKÓW (BRAK KONFLIKTÓW W .TSCN)
+
+--------------------------------------------------------------------------------
+
+Osoba 1 (p1 — Core, Walka, Ekwipunek & AI):
+
+- Edytuje: Entities/Ship/BaseShip.gd, Entities/Weapons/HomingMissile.gd,
+
+           Core/ShipArchetype.gd, Network/NetworkManager.gd
+
+- Tworzy:  Entities/Controllers/AIRig.gd, Entities/Weapons/AutoTurret.tscn + .gd
+
+
+
+Osoba 2 (p2 — UI, Awionika 3D & HUD):
+
+- Edytuje: Core/SettingsManager.gd, UI/MainMenu.gd, UI/MatchLobbyOverlay.gd,
+
+           UI/FlightHUD.gd + .tscn
+
+- Tworzy:  UI/RadarSphere3D.tscn + .gd, UI/RWRDisplay.tscn + .gd
+
+
+
+Osoba 3 (p3 — Środowisko, VFX & Tryby Gry):
+
+- Edytuje: Entities/Ship/BaseShip.tscn (VFX), Entities/Weapons/FlareDecoy.gd,
+
+           Entities/Controllers/PCRig.gd (VFX), Assets/Shaders/space_sky.gdshader,
+
+           Core/ArenaGenerator.gd, Entities/Course/FPVGate.gd,
+
+           Scenes/TestArena.gd + .tscn
+
+
+
+--------------------------------------------------------------------------------
+
+2. ZASADY PRACY W GIT
+
+--------------------------------------------------------------------------------
+
+- `main` : Wyłącznie stabilne kamienie milowe (obecnie v2.5).
+
+- `beta` : Główny branch integracyjny zespołu (zawsze musi się uruchamiać).
+
+- Branche robocze zakładane z `beta`:
+
+  * Osoba 1: `feat/p1-<nazwa-zadania>`
+
+  * Osoba 2: `feat/p2-<nazwa-zadania>`
+
+  * Osoba 3: `feat/p3-<nazwa-zadania>`
+
+- Zasady bezpieczeństwa:
+
+  1. Radar 3D, RWR, Wieżyczki oraz Mothership powstają jako osobne sceny
+
+     `.tscn`, aby nie edytować jednocześnie głównej sceny `TestArena.tscn`.
+
+  2. Kontrakt danych w `BaseShip.gd`: Osoba 1 wystawia pola telemetrii
+
+     (`spotted_timer`, `ability_cooldown`, `current_mass_penalty`), a Osoba 2
+
+     i Osoba 3 tylko je odczytują.
+
+  3. Przed założeniem każdego nowego brancha: `git checkout beta && git pull`.
+
+
+
+--------------------------------------------------------------------------------
+
+3. HARMONOGRAM PRAC (4 FALE) I KOLEJNOŚĆ ŁĄCZENIA DO `beta`
+
+--------------------------------------------------------------------------------
+
+
+
+FALA 1 — Poprawki, Balans i VFX (praca w 100% równoległa, zero wspólnych plików)
+
+- p1: `feat/p1-weapon-balance`   -> Lasery +30%, Rakiety +50% + pola telemetrii
+
+- p2: `feat/p2-graphics-apply`   -> Odblokowanie >240 FPS + przycisk APPLY
+
+- p3: `feat/p3-trails-and-sky`   -> Smugi 10-15 s, smugi pędu FPP, niebo i PBR
+
+-> Kolejność mergowania do `beta`:
+
+   1. `feat/p2-graphics-apply`
+
+   2. `feat/p1-weapon-balance`
+
+   3. `feat/p3-trails-and-sky`
+
+
+
+FALA 2 — Dwa HUD-y, Sferyczny Radar 3D, RWR i Tryby Solo/DM
+
+- p1: `feat/p1-spotting-abilities` -> Spotting celu na 10 s + Abilities 3 statków
+
+- p2: `feat/p2-radar-rwr-dual-hud` -> Radar 3D (on/off) + RWR w kuli + 2 HUD-y
+
+- p3: `feat/p3-timetrial-deathmatch` -> Tryb Time Trial (+ Test Area) i pełny DM
+
+-> Kolejność mergowania do `beta`:
+
+   1. `feat/p1-spotting-abilities` (dostarcza dane dla Radaru 3D i nowego HUD)
+
+   2. `feat/p2-radar-rwr-dual-hud`
+
+   3. `feat/p3-timetrial-deathmatch`
+
+
+
+FALA 3 — Ekwipunek VTOL VR, Wieżyczki Ochronne i Podstawowe AI
+
+- p1: `feat/p1-ai-turrets-loadout` -> AIRig.gd (boty), Wieżyczki AI, masa VTOL VR
+
+- p2: `feat/p2-loadout-bot-lobby`  -> Wybór rakiet/boosta/tarczy + przyciski BOT w lobby
+
+- p3: `feat/p3-bot-races-maps`     -> Obsługa botów na trasach + Jowisz + powierzchnia
+
+-> Kolejność mergowania do `beta`:
+
+   1. `feat/p1-ai-turrets-loadout` (dostarcza AIRig, AutoTurret i logikę masy)
+
+   2. `feat/p2-loadout-bot-lobby`
+
+   3. `feat/p3-bot-races-maps`
+
+
+
+FALA 4 — Tryb Drużynowy Dominacja + Mothership (Zamknięcie v3.0)
+
+- p1: `feat/p1-mothership-combat`  -> Logika sieciowa Mothershipów i przejmowania stref
+
+- p2: `feat/p2-domination-hud`     -> Wybór drużyn w lobby + HUD Dominacji
+
+- p3: `feat/p3-domination-arena`   -> Arena Dominacji z 2 Mothershipami i wieżyczkami
+
+-> Kolejność mergowania do `beta`:
+
+   1. `feat/p1-mothership-combat`
+
+   2. `feat/p3-domination-arena`
+
+   3. `feat/p2-domination-hud`
+
+-> Wspólne testy 3-osobowe -> merge `beta` do `main` -> tag `v3.0`
 
 ================================================================================
